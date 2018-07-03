@@ -1,1 +1,1 @@
-Welcome to the spring-fanyi wiki!
+spring cloud translate
