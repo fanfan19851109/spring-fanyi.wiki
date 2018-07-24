@@ -20,4 +20,40 @@ spring:
 == 发送消息给一个实例
 http端点接收destination参数，例如 "/bus/refresh?destination=customers:9000",destination设置一个应用的id。如果这个id是总线上的一个应用，此应用绑定9000端口的实例将会处理这个消息，而其他实例将会忽略该消息。spring boot 使用ContextIdApplicationContextInitializer设置该参数。
 == 发送消息给所有实例
-spring PathMatcher 利用分隔符：分割destination参数获取应用id和端口，如果使用"/bus/refresh?destination=customers:**" 将会发送消息给所有应用名为customers的应用
+spring PathMatcher 利用分隔符：分割destination参数获取应用id和端口，如果使用"/bus/refresh?destination=customers:**" 将会发送消息给所有应用名为customers的应用。
+== 应用的上下文id必须唯一
+消息总线尝试消除两次处理事件，一次来自于原始的应用事件，一次来自于消息队列。为了消除两次处理，它将发送方的应用上下文id与当前应用上下文id进行比对。如果服务的多个实例有相同的上下文id，事件将不会处理。当在本地运行时，服务运行在不同的端口上也会成为应用上下文id的一部分。Cloud Foundry提供了一个索引来区分。为了确保应用上下文id是唯一的，把每个服务的每个实例的spring.application.index值都设置成一个唯一值。可在application.properties或bootstrap.properties如下配置：spring.application.index=${INSTANCE_INDEX}
+== 定制消息中间件
+spring消息总线利用spring stream来广播消息，所以如果想将消息连接到消息流，你只需要将RabbitMQ或kafka或其他中间件的jar包引入到classpath。spring cloud提供了RabbitMQ和Kafka的starters，spring-cloud-starter-bus-[amqp,kafka]。spring stream利用spring boot的自动配置特性，可以很方便的配置这些消息中间件，例如可以利用spring.rabbitmq.*配置rabbitmq的相关属性。spring消息总线也有大量的原生配置属性，可通过spring.cloud.bus.*进行配置，例如，spring.cloud.bus.destination可配置中间件监听的主题名称。通常来说，默认配置就可以满足需求。如果想详细了解各项配置，请自行翻阅文档。
+== 跟踪总线事件
+设置spring.cloud.bus.trace.enabled=true就可以追踪总线事件（RemoteApplicationEvent的子类）。如果存在spring boot的TraceRepository，它会显示每个事件发送和与所有服务实例的acks详情。例如，通过/trace端点可以获取：
+(({{}))
+  (({"timestamp": "2015-11-26T10:24:44.411+0000",}))
+  (({"info": {}))
+    (({"signal": "spring.cloud.bus.ack",}))
+    (({"type": "RefreshRemoteApplicationEvent",}))
+    (({"id": "c4d374b7-58ea-4928-a312-31984def293b",}))
+    (({"origin": "stores:8081",}))
+    (({"destination": "*:**"}))
+  (({}}))
+  (({},}))
+  (({{}))
+  (({"timestamp": "2015-11-26T10:24:41.864+0000",}))
+  (({"info": {}))
+    (({"signal": "spring.cloud.bus.sent",}))
+    (({"type": "RefreshRemoteApplicationEvent",}))
+    (({"id": "c4d374b7-58ea-4928-a312-31984def293b",}))
+    (({"origin": "customers:9000",}))
+    (({"destination": "*:**"}))
+  (({}}))
+  (({},}))
+  (({{}))
+  (({"timestamp": "2015-11-26T10:24:41.862+0000",}))
+  (({"info": {}))
+    (({"signal": "spring.cloud.bus.ack",}))
+    (({"type": "RefreshRemoteApplicationEvent",}))
+    (({"id": "c4d374b7-58ea-4928-a312-31984def293b",}))
+    (({"origin": "customers:9000",}))
+    (({"destination": "*:**"}))
+  (({}}))
+(({} }))
