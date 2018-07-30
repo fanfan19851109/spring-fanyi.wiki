@@ -62,3 +62,22 @@ spring消息总线利用spring stream来广播消息，所以如果想将消息�
 这次追踪显示了一次RefreshRemoteApplicationEvent从customers:9000发送，广播到所有的服务，然后被customers:9000和stores:8081接收消费。
 通过给你应用的AckRemoteApplicationEvent和SentApplicationEvent类型增加@EventListener，就可以处理ack信号。或者你也可以通过TraceRepository获取数据。
 任何总线应用都可以追踪acks,但如果新增一个专门做复杂的数据查询的应用，来追踪会更加有用。
+== 广播自定义事件
+消息总线能够发布任何RemoteApplicationEvent类型的事件，默认的数据传送方式是json,反序列化器也需要提前知道传输的数据是哪种类型。注册一个新的类型需要写在org.springframework.cloud.bus.event的子包里。
+在类上使用@JsonTypeName注解就可以定制化事件名称，默认使用类名作为事件名称。生产者和消费者都需要访问类定义。
+== 在自定义包里注册事件
+如果你不想使用org.springframework.cloud.bus.event包名，你必须使用@RemoteApplicationEventScan注解来指明扫描哪个包，该注解会扫描包下的所有子包。
+例如，自定义一个FooEvent事件：
+(({package com.acme;}))
+
+(({public class FooEvent extends RemoteApplicationEvent {}))
+    (({...}))
+(({}}))
+你可以用下面的反序列化器方式注册事件：
+(({package com.acme;}))
+
+(({@Configuration}))
+(({@RemoteApplicationEventScan}))
+(({public class BusConfiguration {}))
+    (({...}))
+(({}}))
