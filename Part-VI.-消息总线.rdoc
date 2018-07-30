@@ -68,16 +68,28 @@ spring消息总线利用spring stream来广播消息，所以如果想将消息�
 == 在自定义包里注册事件
 如果你不想使用org.springframework.cloud.bus.event包名，你必须使用@RemoteApplicationEventScan注解来指明扫描哪个包，该注解会扫描包下的所有子包。
 例如，自定义一个FooEvent事件：
-(({package com.acme;}))
+package com.acme;
 
-(({public class FooEvent extends RemoteApplicationEvent {}))
-    (({...}))
-(({}}))
+public class FooEvent extends RemoteApplicationEvent {
+    ...
+}
 你可以用下面的反序列化器方式注册事件：
-(({package com.acme;}))
+package com.acme;
 
-(({@Configuration}))
-(({@RemoteApplicationEventScan}))
-(({public class BusConfiguration {}))
-    (({...}))
-(({}}))
+@Configuration
+@RemoteApplicationEventScan
+public class BusConfiguration {
+    ...
+}
+如果不指定值，@RemoteApplicationEventScan注解所在类的包将会被扫描，如上列com.acme包将会被扫描注册。
+也可以指定扫描哪些包，如下：
+package com.acme;
+
+@Configuration
+//@RemoteApplicationEventScan({"com.acme", "foo.bar"})
+//@RemoteApplicationEventScan(basePackages = {"com.acme", "foo.bar", "fizz.buzz"})
+@RemoteApplicationEventScan(basePackageClasses = BusConfiguration.class)
+public class BusConfiguration {
+    ...
+}
+上面的例子是等价的，改方法可以指定扫描多个包。
