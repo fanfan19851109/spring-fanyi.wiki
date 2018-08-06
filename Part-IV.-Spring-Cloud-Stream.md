@@ -1,0 +1,1 @@
+Spring Cloud Stream是一个构造消息驱动微服务应用的框架。
